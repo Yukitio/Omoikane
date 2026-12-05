@@ -1,0 +1,2 @@
+# Omoikane
+AI assistant
