@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Assistant</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d1d1b;--mute:#6b6a64;--acc:#2f6f5e;--line:#e2e0d8;--me:#dff0ea}
+@media(prefers-color-scheme:dark){:root{--bg:#141413;--card:#1e1e1c;--ink:#ecebe6;--mute:#9a988f;--acc:#6fc2a8;--line:#33322e;--me:#24403a}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:16px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+nav{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{flex:1;padding:8px 10px;border:0;border-radius:8px;background:none;color:var(--mute);font:inherit;cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--card);color:var(--acc);font-weight:600}
+main{flex:1;overflow:auto;padding:12px;max-width:720px;width:100%;margin:0 auto}
+section{display:none}section.on{display:block}
+.m{margin:8px 0;padding:9px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);white-space:pre-wrap;max-width:90%}
+.m.me{background:var(--me);margin-left:auto}
+.row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;width:100%}
+.row input,.row select{flex:1;min-width:110px;width:auto}
+button.b{background:var(--acc);color:var(--bg);border:0;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+button.b2{background:none;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer}
+.it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;margin:6px 0;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.it small{color:var(--mute);display:block}.x{background:none;border:0;color:var(--mute);cursor:pointer;font-size:18px}
+h2{font-size:15px;margin:16px 0 4px;color:var(--mute);font-weight:600}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--acc)}
+.bar.over i{background:#c0504d}
+.chip{display:inline-flex;align-items:center;gap:2px;padding:2px 4px 2px 10px;border:1px solid var(--line);border-radius:16px;margin:3px;background:var(--card)}
+.card{margin-top:8px;padding:10px;border:1px dashed var(--acc);border-radius:10px;background:var(--bg)}
+pre{white-space:pre-wrap;overflow-x:auto;font-size:12px;background:var(--bg);padding:8px;border-radius:8px;border:1px solid var(--line)}
+footer{padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+label{display:block;font-size:13px;color:var(--mute);margin-top:10px}
+small.n{color:var(--mute)}
+</style></head><body>
+<nav id="nav"></nav>
+<main id="main">
+<div id="ban" class="card" style="display:none"></div>
+<section id="chat"><div id="msgs"></div></section>
+<section id="rem"><div class="row"><input id="rt" placeholder="Remind me to…"><input id="rw" type="datetime-local"><button class="b" id="radd">Add</button></div><div id="rl"></div></section>
+<section id="sch"><div class="row"><input id="et" placeholder="Event"><input id="ew" type="datetime-local"><button class="b" id="eadd">Add</button></div><div id="el"></div></section>
+<section id="bud">
+<div id="bsum"></div>
+<h2>Add</h2>
+<div class="row"><input id="ba" type="number" step="0.01" min="0" placeholder="Amount"><select id="bk"><option value="out">Spent</option><option value="in">Earned</option></select><select id="bs"></select></div>
+<div class="row"><input id="bnn" placeholder="Name for the new category" style="display:none"><input id="bn" placeholder="Note (optional)"><button class="b" id="badd">Add</button></div>
+<h2>This month by category</h2><div id="bcat"></div>
+<h2>Your categories</h2><div id="cl"></div>
+<div class="row"><input id="cn" placeholder="New category"><button class="b2" id="cadd">Add category</button></div>
+<h2>Recent</h2><div id="bl"></div>
+</section>
+<section id="set">
+<label>Model type</label><select id="ct"><option value="openai">OpenAI-compatible (Gemini free tier is the default)</option><option value="ollama">Ollama (your own computer)</option><option value="none">None (basic commands only)</option></select>
+<label>Base URL</label><input id="cu"><label>Model name</label><input id="cm"><label>API key (stored only on this device)</label><input id="ck" type="password">
+<label>About you (the assistant's memory; one fact per line)</label><textarea id="cp" rows="5" placeholder="e.g. I work Mon–Fri 9–5. I'm saving for a trip."></textarea>
+<label>Monthly budget</label><input id="cb" type="number">
+<div class="row"><button class="b" id="csave">Save</button><button class="b2" id="cexp">Export backup</button><button class="b2" id="cimp">Import backup</button></div>
+<small class="n">Everything lives in this browser, tied to this page's address. A backup includes your data and upgrades but not your API key.</small>
+<h2>Upgrades</h2><div id="ml"></div>
+<small class="n">Ask the assistant in Chat to add or change something. It writes an upgrade, you review it, and nothing runs until you press Apply. Open this page with #safe on the end of the address to start with all upgrades off.</small>
+<p><small class="n" id="ver"></small></p>
+</section>
+</main>
+<footer id="foot"><div class="row" style="margin:0;flex-wrap:nowrap"><input id="ci" placeholder="Ask or tell me something…"><button class="b" id="cs">Send</button></div></footer>
+<script>
+const $=s=>document.querySelector(s),E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const VER='1.1',F='`'.repeat(3);
+const D=()=>({rem:[],ev:[],tx:[],chat:[],cats:['Food','Transport','Bills','Fun','Other'],mods:[],modData:{},cfg:{type:'openai',url:'https://generativelanguage.googleapis.com/v1beta/openai',model:'gemini-2.5-flash',key:'',profile:'',budget:0}});
+function norm(o){const s=Object.assign(D(),o&&typeof o=='object'&&!Array.isArray(o)?o:{});s.cfg=Object.assign(D().cfg,s.cfg||{});['rem','ev','tx','chat','cats','mods'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=D()[k]});if(!s.modData||typeof s.modData!='object')s.modData={};return s}
+let S;
+try{const raw=localStorage.getItem('pa');try{S=norm(JSON.parse(raw||'{}'))}catch(e){try{localStorage.setItem('pa_corrupt_backup',raw)}catch(_){}S=D()}}catch(e){S=D()}
+const save=()=>{try{localStorage.setItem('pa',JSON.stringify(S))}catch(e){}};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const fmt=d=>new Date(d).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+const money=n=>(+n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const sum=a=>a.reduce((s,t)=>s+t.a,0);
+const ym=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')};
+const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+let busy=false;const hooks=[],cmds=[],modTabs={};
+const CORE=['chat','rem','sch','bud','set'];
+
+// ---------- categories ----------
+function addCat(name){name=String(name||'').trim().slice(0,30);if(!name)return null;const ex=S.cats.find(c=>c.toLowerCase()==name.toLowerCase());if(ex)return ex;S.cats.push(name);save();return name}
+function findCat(text){return S.cats.find(c=>new RegExp('(^|\\W)'+esc(c)+'($|\\W)','i').test(text))}
+
+// ---------- tabs ----------
+[['chat','Chat'],['rem','Reminders'],['sch','Schedule'],['bud','Budget'],['set','Settings']].forEach(([id,n])=>{const b=E('button','',n);b.dataset.t=id;b.onclick=()=>show(id);$('#nav').append(b)});
+function show(id){document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('on',s.id==id));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==id));$('#foot').style.display=id=='chat'?'':'none';render();if(id=='chat')scrollChat()}
+function scrollChat(){const m=$('#main');m.scrollTop=m.scrollHeight}
+
+// ---------- rendering ----------
+function list(el,items,fn,del){el.replaceChildren();if(!items.length){el.append(E('small','n','Nothing here yet.'));return}items.forEach(i=>{const r=E('div','it'),l=E('div');fn(l,i);const x=E('button','x','×');x.title='Delete';x.onclick=()=>{del(i);save();render()};r.append(l,x);el.append(r)})}
+function modCard(m){const w=E('div','card'),mod=m.mod;w.append(E('b','','Proposed upgrade: '+mod.name));
+ const dt=E('details');dt.append(E('summary','','Review the code'),E('pre','',mod.code));w.append(dt);
+ if(mod.st=='new'){const r=E('div','row'),a=E('button','b','Apply'),d=E('button','b2','Dismiss');a.onclick=()=>applyMod(m);d.onclick=()=>{mod.st='dismissed';save();render()};r.append(a,d);w.append(r)}
+ else w.append(E('div','',mod.st=='applied'?'✓ Applied. You can turn it off or delete it in Settings.':mod.st=='failed'?'✗ It failed and was not kept: '+(mod.err||''):'Dismissed.'));return w}
+function renderChat(){const box=$('#msgs');box.replaceChildren();S.chat.forEach(m=>{const d=E('div','m '+(m.r=='user'?'me':''));if(m.c)d.append(E('div','',m.c));if(m.mod)d.append(modCard(m));box.append(d)});if(busy)box.append(E('div','m','…'));if($('#chat').classList.contains('on'))scrollChat()}
+function renderLists(){
+ list($('#rl'),[...S.rem].sort((a,b)=>a.when<b.when?-1:1),(l,i)=>{l.append(E('div','',i.text),E('small','',fmt(i.when)+(i.done?' · done':'')))},i=>S.rem=S.rem.filter(x=>x.id!=i.id));
+ list($('#el'),[...S.ev].sort((a,b)=>a.start<b.start?-1:1),(l,i)=>{l.append(E('div','',i.title),E('small','',fmt(i.start)))},i=>S.ev=S.ev.filter(x=>x.id!=i.id))}
+function renderBudget(){
+ const mo=ym(Date.now()),mt=S.tx.filter(t=>ym(t.d)==mo),outs=mt.filter(t=>t.k=='out'),out=sum(outs),inc=sum(mt.filter(t=>t.k=='in')),bg=+S.cfg.budget||0;
+ const bs=$('#bsum');bs.replaceChildren(E('div','',`This month: spent ${money(out)} · earned ${money(inc)}`+(bg?` · budget ${money(bg)} (${money(bg-out)} left)`:'')));
+ if(bg){const b=E('div','bar'+(out>bg?' over':'')),i=E('i');i.style.width=Math.min(100,out/bg*100)+'%';b.append(i);bs.append(b)}
+ const sel=$('#bs'),v=sel.value;sel.replaceChildren(...S.cats.map(c=>new Option(c,c)),new Option('Uncategorized',''),new Option('＋ New category…','__new'));if([...sel.options].some(o=>o.value==v))sel.value=v;
+ sel.disabled=$('#bk').value=='in';$('#bnn').style.display=(sel.value=='__new'&&!sel.disabled)?'':'none';
+ const by={};outs.forEach(t=>{const c=t.c||'Uncategorized';by[c]=(by[c]||0)+t.a});const ent=Object.entries(by).sort((a,b)=>b[1]-a[1]),mx=ent.length?ent[0][1]:1;
+ const bc=$('#bcat');bc.replaceChildren();if(!ent.length)bc.append(E('small','n','No spending logged this month.'));
+ ent.forEach(([c,t])=>{const r=E('div','it'),l=E('div');l.style.flex='1';l.append(E('div','',c+' — '+money(t)));const b=E('div','bar'),i=E('i');i.style.width=(t/mx*100)+'%';b.append(i);l.append(b);r.append(l);bc.append(r)});
+ const cl=$('#cl');cl.replaceChildren();if(!S.cats.length)cl.append(E('small','n','No categories yet.'));
+ S.cats.forEach(c=>{const ch=E('span','chip',c),x=E('button','x','×');x.title='Remove category (past entries keep their label)';x.onclick=()=>{S.cats=S.cats.filter(y=>y!=c);save();render()};ch.append(x);cl.append(ch)});
+ list($('#bl'),[...S.tx].sort((a,b)=>a.d<b.d?1:-1).slice(0,60),(l,i)=>{
+  l.append(E('div','',(i.k=='in'?'+':'−')+money(i.a)+'  '+(i.k=='out'?(i.c||'Uncategorized'):'Income')+(i.n?' · '+i.n:'')),E('small','',new Date(i.d).toLocaleDateString()));
+  if(i.k=='out'){const s=E('select');s.style.cssText='width:auto;margin-top:4px;padding:3px';[['','Uncategorized'],...S.cats.map(c=>[c,c])].forEach(([v,t])=>s.append(new Option(t,v)));if(i.c&&!S.cats.includes(i.c))s.append(new Option(i.c,i.c));s.value=i.c||'';s.onchange=()=>{i.c=s.value;save();render()};l.append(s)}
+ },i=>S.tx=S.tx.filter(x=>x.id!=i.id))}
+function renderMods(){const ml=$('#ml');ml.replaceChildren();if(!S.mods.length)ml.append(E('small','n','No upgrades yet.'));
+ S.mods.forEach(m=>{const r=E('div','it'),l=E('div');l.style.flex='1';l.append(E('div','',m.name+(m.on?'':' (off)')));if(m.err)l.append(E('small','','Error: '+m.err));
+  const dt=E('details');dt.append(E('summary','','Code'),E('pre','',m.code));l.append(dt);
+  const bx=E('div'),t=E('button','b2',m.on?'Turn off':'Turn on'),d=E('button','b2','Delete');d.style.marginLeft='6px';
+  t.onclick=()=>{m.on=!m.on;save();location.reload()};d.onclick=()=>{S.mods=S.mods.filter(x=>x!=m);save();location.reload()};bx.append(t,d);r.append(l,bx);ml.append(r)});
+ $('#ver').textContent='Assistant version '+VER}
+function renderModTabs(){Object.entries(modTabs).forEach(([k,f])=>{const s=$('#'+k);if(s&&s.classList.contains('on')){s.replaceChildren();try{f(s)}catch(e){s.textContent='This upgrade tab has an error: '+e.message}}})}
+function render(){renderChat();renderLists();renderBudget();renderMods();renderModTabs();hooks.forEach(f=>{try{f()}catch(e){}})}
+
+// ---------- reminders / events / budget forms ----------
+const addRem=(text,when)=>{S.rem.push({id:uid(),text:String(text),when:new Date(when).toISOString()});save()};
+function askNotify(){try{if('Notification' in window&&Notification.permission=='default')Notification.requestPermission()}catch(e){}}
+$('#radd').onclick=()=>{if($('#rt').value&&$('#rw').value){addRem($('#rt').value,$('#rw').value);$('#rt').value='';render();askNotify()}};
+$('#eadd').onclick=()=>{if($('#et').value&&$('#ew').value){S.ev.push({id:uid(),title:$('#et').value,start:new Date($('#ew').value).toISOString()});save();$('#et').value='';render()}};
+$('#bs').onchange=render;$('#bk').onchange=render;
+$('#badd').onclick=()=>{const a=parseFloat($('#ba').value);if(!(a>0))return;const k=$('#bk').value;let c='';
+ if(k=='out'){c=$('#bs').value;if(c=='__new'){c=addCat($('#bnn').value)||'';if(!c)return;$('#bnn').value=''}}
+ S.tx.push({id:uid(),a,c,n:$('#bn').value.trim(),k,d:new Date().toISOString()});save();$('#ba').value='';$('#bn').value='';render()};
+$('#cadd').onclick=()=>{if(addCat($('#cn').value)){$('#cn').value='';render()}};
+$('#cn').onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing)$('#cadd').onclick()};
+setInterval(()=>{const n=Date.now();S.rem.forEach(r=>{if(!r.done&&new Date(r.when)<=n){r.done=true;try{if(Notification.permission=='granted')new Notification('Reminder',{body:r.text})}catch(e){}S.chat.push({r:'assistant',c:'⏰ Reminder: '+r.text});save();render()}})},15000);
+
+// ---------- settings ----------
+function loadSet(){const c=S.cfg;$('#ct').value=c.type;$('#cu').value=c.url;$('#cm').value=c.model;$('#ck').value=c.key;$('#cp').value=c.profile;$('#cb').value=c.budget||''}
+$('#csave').onclick=()=>{S.cfg={type:$('#ct').value,url:$('#cu').value.trim().replace(/\/$/,''),model:$('#cm').value.trim(),key:$('#ck').value.trim(),profile:$('#cp').value,budget:+$('#cb').value||0};save();render();alert('Saved')};
+$('#ct').onchange=()=>{const t=$('#ct').value,u=$('#cu').value;if(t=='openai'&&(u.includes('11434')||!u)){$('#cu').value=D().cfg.url;$('#cm').value=D().cfg.model}if(t=='ollama'&&!u.includes('11434')){$('#cu').value='http://localhost:11434';$('#cm').value='llama3.2'}};
+$('#cexp').onclick=()=>{const o=JSON.parse(JSON.stringify(S));o.cfg.key='';const a=E('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='assistant-backup.json';a.click()};
+$('#cimp').onclick=()=>{const f=E('input');f.type='file';f.onchange=async()=>{try{const n=norm(JSON.parse(await f.files[0].text()));if(!n.cfg.key)n.cfg.key=S.cfg.key;S=n;save();location.reload()}catch(e){alert('Could not read that file')}};f.click()};
+
+// ---------- upgrades (mods) ----------
+function api(m){return{
+ get state(){return S},save,render,E,money,fmt,uid,addCat,addRem,$:s=>document.querySelector(s),
+ css(t){const s=E('style','',t);s.dataset.mod=m.id;document.head.append(s)},
+ addTab(id,label,build){if(!/^[a-z0-9-]{1,30}$/.test(id)||CORE.includes(id)||modTabs['t-'+id])throw new Error('Tab id must be lowercase letters/numbers/dashes and unused');
+  const b=E('button','',label);b.dataset.t='t-'+id;b.onclick=()=>show('t-'+id);$('#nav').append(b);const s=E('section');s.id='t-'+id;$('#main').append(s);modTabs['t-'+id]=build},
+ addCommand(re,fn){if(!(re instanceof RegExp)||typeof fn!='function')throw new Error('addCommand needs a RegExp and a function');cmds.push([re,fn])},
+ onRender(fn){if(typeof fn!='function')throw new Error('onRender needs a function');hooks.push(fn)}}}
+function guardRun(m){try{localStorage.setItem('pa_boot','1')}catch(e){}try{new Function('app',m.code)(api(m));m.err=null}catch(e){m.err=String(e&&e.message||e)}try{localStorage.removeItem('pa_boot')}catch(e){}}
+function applyMod(msg){const mod=msg.mod,m={id:uid(),name:mod.name,code:mod.code,on:true,err:null};guardRun(m);
+ if(m.err){mod.st='failed';mod.err=m.err;save();render();return}
+ S.mods.push(m);mod.st='applied';save();render()}
+function takeMods(t){const mods=[],notes=[];
+ t=t.replace(/```mod(?:[ \t]+name="([^"]*)")?[ \t]*\r?\n([\s\S]*?)```/g,(_,n,code)=>{try{new Function('app',code);mods.push({name:(n||'Upgrade').slice(0,60),code:code.trim(),st:'new'})}catch(e){notes.push('⚠ The upgrade I wrote had a code error ('+e.message+'), so I did not offer it. Ask me to try again.')}return''});
+ return{text:t.trim(),mods,notes}}
+let bootMsg='';
+let safe=location.hash=='#safe';
+try{if(localStorage.getItem('pa_boot')){safe=true;localStorage.removeItem('pa_boot');bootMsg='Upgrades were skipped because the last start did not finish. Open Settings and delete or turn off the upgrade that caused it.'}}catch(e){}
+if(safe){if(!bootMsg)bootMsg='Safe mode: upgrades are off.'}
+else S.mods.filter(m=>m.on).forEach(m=>guardRun(m));
+if(bootMsg){const b=$('#ban');b.textContent=bootMsg;b.style.display=''}
+
+// ---------- offline commands ----------
+function basic(t,force){let m;
+ if(m=t.match(/^remind me (?:to )?(.+)/i)){const[d,r]=parseWhen(m[1]);if(!d){if(!force&&S.cfg.type!='none')return null;return'When should I remind you? Try "remind me to call Sam at 5pm".'}addRem(r.trim().replace(/\s+/g,' '),d);askNotify();return`Okay, I'll remind you ${fmt(d)}: ${r.trim()}`}
+ if(m=t.match(/^(?:add|new|create) (?:a |an )?(?:budget )?categor(?:y|ies):? ?(.+)/i)){const n=m[1].split(',').map(addCat).filter(Boolean);return n.length?'Categories ready: '+n.join(', '):'What should the category be called?'}
+ if(m=t.match(/^(?:i )?(?:spent|paid) [$£¥€]?\s?(\d+(?:\.\d+)?)(?: on| for)? ?(.*)/i)){const rest=m[2].trim(),cat=findCat(rest);if(!cat&&!force&&S.cfg.type!='none')return null;
+  S.tx.push({id:uid(),a:+m[1],c:cat||'',n:rest,k:'out',d:new Date().toISOString()});save();return`Logged ${money(m[1])} under ${cat||'Uncategorized'}.`+(cat?'':' You can change the category in Budget → Recent.')}
+ if(m=t.match(/^(?:i )?(?:earned|got paid|received) [$£¥€]?\s?(\d+(?:\.\d+)?)(?: from| for)? ?(.*)/i)){S.tx.push({id:uid(),a:+m[1],c:'',n:m[2].trim(),k:'in',d:new Date().toISOString()});save();return`Logged income of ${money(m[1])}.`}
+ if(/^how much (have i|did i) spen[dt]/i.test(t)){const mo=ym(Date.now()),o=S.tx.filter(x=>x.k=='out'&&ym(x.d)==mo),by={};o.forEach(x=>{const c=x.c||'Uncategorized';by[c]=(by[c]||0)+x.a});const e=Object.entries(by).sort((a,b)=>b[1]-a[1]);return e.length?`This month you've spent ${money(sum(o))}:\n`+e.map(([c,v])=>c+': '+money(v)).join('\n'):'No spending logged this month.'}
+ if(/what.*(schedule|reminders|today|coming up)/i.test(t)){const u=[...S.ev.map(e=>[e.start,e.title]),...S.rem.filter(r=>!r.done).map(r=>[r.when,'⏰ '+r.text])].filter(x=>new Date(x[0])>Date.now()).sort().slice(0,8);return u.length?u.map(x=>fmt(x[0])+' — '+x[1]).join('\n'):'Nothing coming up.'}
+ for(const[re,fn]of cmds){const mm=t.match(re);if(mm){try{const r=fn(mm,t);if(r!=null)return String(r)}catch(e){return'That upgrade command had an error: '+e.message}}}
+ return null}
+function parseWhen(t){const n=new Date();let m,d=new Date(n);
+ if(m=t.match(/in (\d+) ?(min|minute|minutes|hour|hours|hr|hrs)/i)){d=new Date(n.getTime()+m[1]*(/^h/i.test(m[2])?36e5:6e4));return[d,t.replace(m[0],'')]}
+ let hit=false;if(/tomorrow/i.test(t)){d.setDate(d.getDate()+1);t=t.replace(/tomorrow/i,'');hit=true}
+ if(m=t.match(/at (\d{1,2})(?::(\d\d))? ?(am|pm)?/i)){let h=+m[1];if(m[3])h=h%12+(/pm/i.test(m[3])?12:0);d.setHours(h,+(m[2]||0),0,0);if(!hit&&d<n)d.setDate(d.getDate()+1);t=t.replace(m[0],'');hit=true}
+ return hit?[d,t]:[null,t]}
+
+// ---------- model ----------
+function sysPrompt(){const mo=ym(Date.now()),sp=sum(S.tx.filter(t=>t.k=='out'&&ym(t.d)==mo));
+ const up=[...S.ev.map(e=>[e.start,e.title]),...S.rem.filter(r=>!r.done).map(r=>[r.when,'reminder: '+r.text])].sort().slice(0,15).map(x=>x[0]+' '+x[1]).join('; ');
+ return `You are a concise, friendly personal assistant inside the user's own app. Now: ${new Date().toString()}.
+About the user: ${S.cfg.profile||'(nothing yet)'}
+Upcoming: ${up||'none'}
+Spent this month: ${sp}; monthly budget: ${S.cfg.budget||'not set'}.
+Budget categories: ${S.cats.join(', ')||'none'}.
+Installed upgrades: ${S.mods.filter(m=>m.on).map(m=>m.name).join(', ')||'none'}.
+
+ACTIONS: put each on its own line, only when the user clearly asks (local time, no timezone):
+[[{"a":"reminder","text":"...","when":"YYYY-MM-DDTHH:MM"}]]
+[[{"a":"event","text":"...","when":"YYYY-MM-DDTHH:MM"}]]
+[[{"a":"expense","text":"short note","amount":12.5,"category":"Food"}]]
+[[{"a":"income","text":"note","amount":100}]]
+[[{"a":"category","text":"New category name"}]]
+For expenses choose the best existing category; only invent a new one if none fit.
+
+SELF-UPGRADE: when the user asks to change or add a feature of this app, reply with a short plain explanation, then ONE fenced block that starts with ${F}mod name="Short name" and ends with ${F}, containing JavaScript that runs as function(app){...}. The user reviews it and must approve before it runs. Available API: app.state (saved data; keep your data in app.state.modData.yourKey then call app.save()), app.save(), app.render(), app.css(cssText), app.addTab(id,label,function(container){...}) (id: lowercase letters, numbers, dashes; the function re-runs each time the tab is shown or data changes, so build the DOM fresh from app.state using document.createElement and textContent, never innerHTML with user text), app.addCommand(regex,function(match,text){return replyString}) for chat commands, app.onRender(fn), app.E(tag,className,text), app.money(n), app.fmt(date), app.addCat(name), app.addRem(text,date). Keep upgrades small. Never delete the user's data, never send data to other sites, never read the API key, never use alert/prompt. If a request needs deeper changes than this API allows, say it needs the app file itself updated by Claude.`}
+const errText=(r,j)=>{const e=Array.isArray(j)?j[0]:j;return r.status+' '+((e&&e.error&&(e.error.message||e.error))||'')};
+async function ask(){const c=S.cfg;let h=S.chat.filter(m=>m.c).slice(-12);while(h.length&&h[0].r!='user')h.shift();
+ const msgs=[{role:'system',content:sysPrompt()},...h.map(m=>({role:m.r,content:m.c}))];
+ if(c.type=='ollama'){const r=await fetch(c.url+'/api/chat',{method:'POST',body:JSON.stringify({model:c.model,messages:msgs,stream:false})}),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(errText(r,j));return j.message.content}
+ const r=await fetch(c.url+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+c.key},body:JSON.stringify({model:c.model,messages:msgs})}),j=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(errText(r,j));return j.choices[0].message.content}
+function acts(t){const notes=[];
+ t=t.replace(/\[\[(\{.*?\})\]\]/g,(_,j)=>{try{const o=JSON.parse(j),d=o.when?new Date(o.when):null;
+  if(o.a=='reminder'){if(!d||isNaN(d))throw 0;addRem(o.text,d);askNotify();notes.push('✓ Reminder set for '+fmt(d))}
+  else if(o.a=='event'){if(!d||isNaN(d))throw 0;S.ev.push({id:uid(),title:String(o.text),start:d.toISOString()});notes.push('✓ Event added: '+fmt(d))}
+  else if(o.a=='expense'||o.a=='income'){const a=+o.amount;if(!(a>0))throw 0;const out=o.a=='expense',c=out?(addCat(o.category)||''):'';S.tx.push({id:uid(),a,c,n:String(o.text||''),k:out?'out':'in',d:new Date().toISOString()});notes.push(`✓ Logged ${money(a)} ${out?'spent'+(c?' under '+c:''):'income'}`)}
+  else if(o.a=='category'){const c=addCat(o.text);if(!c)throw 0;notes.push('✓ Category ready: '+c)}
+  else throw 0}catch(e){notes.push('⚠ I could not apply one of those actions.')}return''});
+ save();return{text:t.trim(),notes}}
+async function send(){const t=$('#ci').value.trim();if(!t||busy)return;$('#ci').value='';S.chat.push({r:'user',c:t});
+ let a=basic(t),mods=[];
+ if(a==null){
+  if(S.cfg.type=='none')a='I only understand basic commands right now (remind me…, spent 12 on food, how much have I spent, what\'s coming up). Choose a model in Settings for open questions.';
+  else{busy=true;render();
+   try{const x=takeMods(await ask()),y=acts(x.text);a=[y.text,...y.notes,...x.notes].filter(Boolean).join('\n\n')||'Done.';mods=x.mods}
+   catch(e){const f=basic(t,true);a=f?'The model could not be reached ('+e.message+'), so I used basic mode: '+f:'I could not reach the model: '+e.message+'\nCheck Settings (key, model name, or whether Ollama is running).'}
+   finally{busy=false}}}
+ S.chat.push({r:'assistant',c:a,mod:mods[0]});mods.slice(1).forEach(m=>S.chat.push({r:'assistant',c:'',mod:m}));
+ S.chat=S.chat.slice(-100);save();render()}
+$('#cs').onclick=send;$('#ci').onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing)send()};
+if(!S.chat.length)S.chat.push({r:'assistant',c:'Hi! I keep reminders, your schedule and a budget, and I can answer questions. Try "remind me to call Sam tomorrow at 5pm" or "spent 12 on food". If you want a new feature, just ask me to add it.'});
+loadSet();show('chat');
+</script></body></html>
